@@ -48,6 +48,9 @@ file-itr/
 ├── README.md
 ├── LICENSE
 ├── itr-india.skill                 # zipped skill — one-click install
+├── dashboard/                      # offline browser tools
+│   ├── README.md
+│   └── itr2-ltcg.html              # ITR-2 Long-Term Capital Gains calculator
 └── skills/
     └── itr-india/
         ├── SKILL.md                # workflow + judgment (read first)

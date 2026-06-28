@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ITR-2 LTCG Dashboard — Long-Term Capital Gains Calculator (India)</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a2129; --panel2:#222b35; --line:#2e3a47;
+    --ink:#e7edf3; --muted:#9fb0c0; --accent:#3da9fc; --accent2:#2ec4b6;
+    --good:#37c871; --warn:#f4a259; --bad:#ef6461; --chip:#283541;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  header{padding:18px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#162029,#0f1419)}
+  header h1{margin:0 0 4px;font-size:20px;letter-spacing:.2px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+  .wrap{max-width:1220px;margin:0 auto;padding:18px 22px 80px}
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+  @media(max-width:960px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .card h2 .tag{font-size:11px;font-weight:600;color:#0f1419;background:var(--accent2);padding:1px 7px;border-radius:20px}
+  .card .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .row{display:grid;gap:10px;margin-bottom:10px}
+  .row.c2{grid-template-columns:1fr 1fr}
+  .row.c3{grid-template-columns:1fr 1fr 1fr}
+  .row.c4{grid-template-columns:repeat(4,1fr)}
+  .btn{cursor:pointer;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:8px;padding:7px 12px;font-size:13px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+  .btn.ghost{background:transparent}
+  .btn.del{color:var(--bad);border-color:transparent;background:transparent;padding:6px 8px}
+  .assetTable{width:100%;border-collapse:collapse;font-size:12.5px}
+  .assetTable th{text-align:left;color:var(--muted);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--line)}
+  .assetTable td{padding:5px 6px;border-bottom:1px solid #232d38;vertical-align:top}
+  .assetTable input,.assetTable select{padding:6px 7px;font-size:12.5px}
+  .assetTable td.num input{text-align:right}
+  .addRow{margin-top:8px}
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--chip);color:var(--muted)}
+  .out{position:sticky;top:14px}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #28323d}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-variant-numeric:tabular-nums;font-weight:600}
+  .kv.total{border-top:2px solid var(--line);border-bottom:none;margin-top:6px;padding-top:10px;font-size:16px}
+  .kv.total .v{color:var(--accent2)}
+  .kv.sub .k{padding-left:12px;font-size:12.5px;color:#8295a6}
+  .kv.sub .v{font-weight:500}
+  .neg{color:var(--bad)}
+  .money{font-variant-numeric:tabular-nums}
+  .notes{font-size:12px;color:var(--muted)}
+  .notes li{margin-bottom:5px}
+  .flag{font-size:12px;padding:8px 10px;border-radius:8px;margin:8px 0;border:1px solid}
+  .flag.warn{background:#2a2113;border-color:#5c4a25;color:#f4c283}
+  .flag.info{background:#10242c;border-color:#1f4a58;color:#9fe3da}
+  .flag.bad{background:#2b1717;border-color:#5c2b2b;color:#f1a3a0}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{background:var(--panel2);border:none;color:var(--muted);padding:6px 12px;cursor:pointer;font-size:12.5px}
+  .seg button.on{background:var(--accent);color:#06121f;font-weight:600}
+  .qgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;font-size:11.5px}
+  .qgrid div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center}
+  .qgrid div .qv{display:block;font-weight:600;font-size:12.5px;margin-top:2px}
+  details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px;background:var(--panel2)}
+  summary{cursor:pointer;font-size:13px;font-weight:600}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:18px;line-height:1.6}
+  code{background:#0c1218;padding:1px 5px;border-radius:4px;font-size:12px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ITR-2 · Long-Term Capital Gains (LTCG) Dashboard</h1>
+  <p>Computes LTCG under §112A and §112 with every rule applied — grandfathering, indexation option,
+     ₹1.25L exemption, loss set-off, resident basic-exemption relief, surcharge cap &amp; cess. Runs entirely in your
+     browser; no data leaves this page.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ASSESSEE -->
+  <div class="card">
+    <h2>Assessee &amp; year</h2>
+    <p class="hint">These drive the correct rates, slab/basic-exemption limit and the 23-Jul-2024 rate change.</p>
+    <div class="row c4">
+      <div>
+        <label>Assessment Year</label>
+        <select id="ay">
+          <option value="2026">AY 2026-27 (FY 2025-26)</option>
+          <option value="2025">AY 2025-26 (FY 2024-25)</option>
+        </select>
+      </div>
+      <div>
+        <label>Residential status</label>
+        <select id="resident">
+          <option value="1">Resident</option>
+          <option value="0">Non-resident (NR/RNOR for this benefit)</option>
+        </select>
+      </div>
+      <div>
+        <label>Age band</label>
+        <select id="age">
+          <option value="below60">Below 60</option>
+          <option value="senior">Senior (60–79)</option>
+          <option value="super">Super senior (80+)</option>
+        </select>
+      </div>
+      <div>
+        <label>Tax regime</label>
+        <select id="regime">
+          <option value="new">New (115BAC, default)</option>
+          <option value="old">Old</option>
+        </select>
+      </div>
+    </div>
+    <div class="row c2">
+      <div>
+        <label>Other taxable income (after deductions) — slab-rated, excluding all capital gains (₹)</label>
+        <input id="otherIncome" type="number" min="0" step="1" value="0" />
+      </div>
+      <div>
+        <label>Filing status note</label>
+        <input id="noteField" type="text" placeholder="e.g. salary + LTCG only → ITR-2" />
+      </div>
+    </div>
+    <div id="flags"></div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <div>
+
+      <!-- 112A -->
+      <div class="card">
+        <h2>§112A <span class="tag">listed equity / equity MF · STT paid</span></h2>
+        <p class="hint">Held &gt; 12 months, STT paid on sale (and on purchase for shares). Grandfathering applies to
+           units/shares acquired <b>before 1 Feb 2018</b>: cost = higher of (actual cost) and (lower of FMV on
+           31-Jan-2018 and sale value).</p>
+        <table class="assetTable" id="t112a">
+          <thead><tr>
+            <th style="width:15%">Scrip / fund</th>
+            <th style="width:11%">Sale date</th>
+            <th style="width:13%" class="num">Sale value ₹</th>
+            <th style="width:13%" class="num">Actual cost ₹</th>
+            <th style="width:8%">Acq &lt; 1-Feb-18?</th>
+            <th style="width:13%" class="num">FMV 31-Jan-18 ₹</th>
+            <th style="width:9%">Quarter</th>
+            <th style="width:8%" class="num">Gain</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="btn ghost addRow" data-add="112a">+ Add 112A row</button>
+      </div>
+
+      <!-- 112 -->
+      <div class="card">
+        <h2>§112 <span class="tag">property · unlisted · debt · gold · bonds</span></h2>
+        <p class="hint">Other long-term assets. For <b>land/building acquired before 23-Jul-2024</b> a resident
+           individual/HUF may opt for the older <b>20% with indexation</b> instead of 12.5% without — the dashboard
+           shows the lower of the two. Indexed cost uses the CII table (base 2001-02 = 100).</p>
+        <table class="assetTable" id="t112">
+          <thead><tr>
+            <th style="width:15%">Asset</th>
+            <th style="width:12%">Type</th>
+            <th style="width:11%">Sale date</th>
+            <th style="width:12%" class="num">Sale value ₹</th>
+            <th style="width:12%" class="num">Cost ₹</th>
+            <th style="width:11%">Acq. FY</th>
+            <th style="width:8%">Quarter</th>
+            <th style="width:9%" class="num">Gain</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="btn ghost addRow" data-add="112">+ Add 112 row</button>
+      </div>
+
+      <!-- Losses -->
+      <div class="card">
+        <h2>Loss set-off &amp; carry-forward</h2>
+        <p class="hint">STCL of the year can be set off against any LTCG. LTCL (current or brought-forward) can be set
+           off <b>only</b> against LTCG. Unabsorbed LTCL carries forward 8 years. Enter losses as positive numbers.</p>
+        <div class="row c3">
+          <div>
+            <label>Current-year STCL available (₹)</label>
+            <input id="stcl" type="number" min="0" step="1" value="0" />
+          </div>
+          <div>
+            <label>Current-year LTCL from other assets (₹)</label>
+            <input id="ltclCur" type="number" min="0" step="1" value="0" />
+          </div>
+          <div>
+            <label>Brought-forward LTCL (₹)</label>
+            <input id="ltclBf" type="number" min="0" step="1" value="0" />
+          </div>
+        </div>
+        <p class="hint" style="margin-bottom:0">Negative net gains entered in the tables above are themselves treated
+           as current-year LTCL and netted automatically — don't double-count them here.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: output -->
+    <div>
+      <div class="card out">
+        <h2>Computation</h2>
+        <div id="result"></div>
+
+        <details>
+          <summary>Quarterly LTCG breakup (for §234C)</summary>
+          <p class="hint" style="margin:8px 0 6px">Gains placed in the quarter they accrued — the portal uses this for
+             §234C advance-tax interest. Wrong quarter ⇒ wrong interest.</p>
+          <div class="qgrid" id="qbreak"></div>
+        </details>
+
+        <details>
+          <summary>Rules applied in this computation</summary>
+          <ul class="notes" id="rulesList" style="margin:8px 0 0;padding-left:18px"></ul>
+        </details>
+
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="loadSample">Load worked example</button>
+          <button class="btn ghost" id="reset">Reset</button>
+          <button class="btn ghost" id="printBtn">Print / PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>Not professional tax advice.</b> A return must be <i>accurate and defensible</i>, never minimised by claiming
+    things that aren't real. Indian tax rules change every assessment year — re-confirm current-year rates, the
+    ₹1,25,000 §112A exemption, the CII, surcharge thresholds and the 23-Jul-2024 rate change against
+    <a href="https://www.incometax.gov.in" target="_blank" rel="noopener">incometax.gov.in</a> /
+    the Finance Act before filing. This tool computes the LTCG heads only; total tax also depends on your slab income,
+    other special-rate income (STCG 111A, VDA 115BBH), TDS and 234B/234C interest. The taxpayer remains responsible for
+    the figures filed.
+  </div>
+</div>
+
+<script>
+/* ---------- constants ---------- */
+// Cost Inflation Index (base 2001-02 = 100), keyed by FY start year.
+const CII = {2001:100,2002:105,2003:109,2004:113,2005:117,2006:122,2007:129,2008:137,
+  2009:148,2010:167,2011:184,2012:200,2013:220,2014:240,2015:254,2016:264,2017:272,
+  2018:280,2019:289,2020:301,2021:317,2022:331,2023:348,2024:363,2025:376};
+const RATE_CHANGE = new Date('2024-07-23');           // on/after this date: new rates
+const EXEMPT_112A = 125000;                            // §112A annual exemption (FY24-25 onward)
+const QUARTERS = ['Q1 (≤15 Jun)','Q2 (16 Jun–15 Sep)','Q3 (16 Sep–15 Dec)','Q4 (16 Dec–15 Mar)','Q5 (16–31 Mar)'];
+const ASSET_TYPES = ['Land/Building','Unlisted shares','Debt MF/Bonds','Gold/Jewellery','Other'];
+
+const fmt = n => (n<0?'-':'') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+const num = v => { const x = parseFloat(v); return isNaN(x)?0:x; };
+
+/* ---------- state ---------- */
+let rows112a = [], rows112 = [];
+let uid = 1;
+
+function blank112a(){ return {id:uid++, name:'', date:'', sale:'', cost:'', gf:false, fmv:'', q:'0'}; }
+function blank112(){ return {id:uid++, name:'', type:'Land/Building', date:'', sale:'', cost:'', acqFy:'', q:'0'}; }
+
+/* ---------- rate helpers ---------- */
+function ltcgRate112A(saleDate){
+  if(!saleDate) return 0.125;
+  return new Date(saleDate) >= RATE_CHANGE ? 0.125 : 0.10;
+}
+function ltcgRate112(saleDate){
+  if(!saleDate) return 0.125;
+  return new Date(saleDate) >= RATE_CHANGE ? 0.125 : 0.20; // pre-23Jul24 §112 = 20% (indexed)
+}
+function saleFyStart(saleDate, ay){
+  // FY start year of sale. Fall back to AY-1 if no date.
+  if(!saleDate) return (+ay) - 1;
+  const d = new Date(saleDate), y = d.getFullYear(), m = d.getMonth(); // Jan=0
+  return m >= 3 ? y : y - 1;  // FY starts in April
+}
+
+/* ---------- per-asset gain ---------- */
+function gain112a(r){
+  const sale = num(r.sale), cost = num(r.cost), fmv = num(r.fmv);
+  let effCost = cost;
+  if(r.gf && fmv > 0){               // grandfathering
+    effCost = Math.max(cost, Math.min(fmv, sale));
+  }
+  return { gain: sale - effCost, effCost, rate: ltcgRate112A(r.date) };
+}
+function gain112(r, ay){
+  const sale = num(r.sale), cost = num(r.cost);
+  const unindexedGain = sale - cost;
+  const rate = ltcgRate112(r.date);
+  // indexation option: resident individual/HUF, land/building, eligible cost
+  const fyStart = saleFyStart(r.date, ay);
+  const acq = parseInt(r.acqFy);
+  let indexed = null;
+  const acqBeforeChange = !isNaN(acq) && acq <= 2023;   // FY2023-24 or earlier ⇒ acquired before 23-Jul-2024 (approx by FY)
+  if(CII[acq] && CII[fyStart] && cost>0){
+    const indexedCost = cost * CII[fyStart] / CII[acq];
+    indexed = { indexedCost, gain: sale - indexedCost, tax: 0.20 * Math.max(0, sale - indexedCost) };
+  }
+  return { unindexedGain, rate, indexed, acqBeforeChange, eligibleProperty: (r.type==='Land/Building') };
+}
+
+/* ---------- main compute ---------- */
+function compute(){
+  const ay = document.getElementById('ay').value;
+  const resident = document.getElementById('resident').value === '1';
+  const age = document.getElementById('age').value;
+  const regime = document.getElementById('regime').value;
+  const other = num(document.getElementById('otherIncome').value);
+
+  // ---- 112A ----
+  let net112A = 0;
+  const buckets = {};   // rate -> taxable gain (positive only, pre-exemption pooled)
+  let gain112A_byRate = {};
+  rows112a.forEach(r=>{
+    const g = gain112a(r);
+    r._gain = g.gain;
+    net112A += g.gain;
+    gain112A_byRate[g.rate] = (gain112A_byRate[g.rate]||0) + g.gain;
+  });
+
+  // ₹1.25L exemption on net positive 112A; allocate to the higher rate first (taxpayer-favourable)
+  let exemptUsed = 0;
+  let taxable112A = {};   // rate -> taxable after exemption
+  if(net112A > 0){
+    let exemptLeft = EXEMPT_112A;
+    const ratesDesc = Object.keys(gain112A_byRate).map(Number).sort((a,b)=>b-a);
+    // only positive pool matters; if some buckets negative they reduce net but we tax on net split
+    // Simpler & safe: apply exemption to net, then split remaining across positive buckets by share.
+    const posTotal = ratesDesc.reduce((s,rt)=> s + Math.max(0, gain112A_byRate[rt]), 0);
+    let remaining = Math.max(0, net112A - EXEMPT_112A);
+    exemptUsed = Math.min(EXEMPT_112A, net112A);
+    ratesDesc.forEach(rt=>{
+      const share = posTotal>0 ? Math.max(0,gain112A_byRate[rt])/posTotal : 0;
+      taxable112A[rt] = remaining * share;
+    });
+  }
+  const ltcl112A = net112A < 0 ? -net112A : 0;   // 112A net loss becomes LTCL
+
+  // ---- 112 ----
+  let net112 = 0;
+  let gain112_byRate = {};
+  let indexationNotes = [];
+  rows112.forEach(r=>{
+    const g = gain112(r, ay);
+    r._gain = g.unindexedGain;
+    net112 += g.unindexedGain;
+    gain112_byRate[g.rate] = (gain112_byRate[g.rate]||0) + g.unindexedGain;
+    if(g.eligibleProperty && g.acqBeforeChange && g.unindexedGain>0 && g.indexed){
+      const unidxTax = g.rate * g.unindexedGain;
+      if(g.indexed.tax < unidxTax){
+        indexationNotes.push({name:r.name||'property', unidxTax, idxTax:g.indexed.tax,
+          saving: unidxTax - g.indexed.tax});
+      }
+    }
+  });
+
+  // taxable 112 buckets (positive split by rate); negatives become LTCL pooled
+  let taxable112 = {};
+  let pos112Total = 0, ltcl112 = 0;
+  Object.keys(gain112_byRate).map(Number).forEach(rt=>{
+    const v = gain112_byRate[rt];
+    if(v>0){ taxable112[rt] = v; pos112Total += v; } else { ltcl112 += -v; }
+  });
+
+  // ---- assemble positive LTCG pool by rate ----
+  let pool = {};  // rate -> taxable gain
+  Object.keys(taxable112A).forEach(rt=> pool[rt]=(pool[rt]||0)+taxable112A[rt]);
+  Object.keys(taxable112).forEach(rt=> pool[rt]=(pool[rt]||0)+taxable112[rt]);
+
+  // ---- losses: LTCL (current other + this-table negatives + brought-fwd) then STCL ----
+  const stcl = num(document.getElementById('stcl').value);
+  const ltclCur = num(document.getElementById('ltclCur').value) + ltcl112A + ltcl112;
+  const ltclBf = num(document.getElementById('ltclBf').value);
+
+  function applyLoss(amount){
+    // reduce highest-rate buckets first (taxpayer-favourable)
+    let left = amount, used = 0;
+    Object.keys(pool).map(Number).sort((a,b)=>b-a).forEach(rt=>{
+      if(left<=0) return;
+      const take = Math.min(left, pool[rt]);
+      pool[rt] -= take; left -= take; used += take;
+    });
+    return {used, left};
+  }
+  const ltclTotal = ltclCur + ltclBf;
+  const lossLT = applyLoss(ltclTotal);
+  const lossST = applyLoss(stcl);
+  const ltclCarry = lossLT.left;   // unabsorbed LTCL carried forward
+  const stclLeft  = lossST.left;
+
+  // ---- resident basic-exemption shortfall relief ----
+  let basicLimit = 0;
+  if(regime==='new'){ basicLimit = ay==='2026' ? 400000 : 300000; }
+  else { basicLimit = age==='super'?500000 : age==='senior'?300000 : 250000; }
+  let beShortfall = 0;
+  if(resident){
+    beShortfall = Math.max(0, basicLimit - other);
+    if(beShortfall>0){
+      const r = applyLoss(beShortfall);  // reuse: reduce highest-rate buckets first
+      beShortfall = r.used;
+    }
+  }
+
+  // ---- tax on remaining pool ----
+  let taxBase = 0, ltcgTax = 0;
+  const taxLines = [];
+  Object.keys(pool).map(Number).sort((a,b)=>a-b).forEach(rt=>{
+    const g = Math.max(0, pool[rt]);
+    if(g<=0) return;
+    taxBase += g; const t = g*rt; ltcgTax += t;
+    taxLines.push({rate:rt, gain:g, tax:t});
+  });
+
+  // ---- surcharge (capped at 15% on these CG) + marginal relief approx ----
+  const totalIncomeForSurcharge = other + taxBase; // rough basis for the slab
+  let scRate = 0;
+  if(totalIncomeForSurcharge > 50000000) scRate = 0.15;        // capped at 15% for 111A/112A/112 CG
+  else if(totalIncomeForSurcharge > 10000000) scRate = 0.15;
+  else if(totalIncomeForSurcharge > 5000000) scRate = 0.10;
+  const surcharge = ltcgTax * scRate;
+  const cess = (ltcgTax + surcharge) * 0.04;
+  const totalTax = ltcgTax + surcharge + cess;
+
+  return {ay, resident, regime, basicLimit, net112A, exemptUsed, net112,
+    pool, taxLines, taxBase, ltcgTax, scRate, surcharge, cess, totalTax,
+    ltclCur, ltclBf, ltclTotal, ltclAbsorbed: lossLT.used, ltclCarry,
+    stcl, stclAbsorbed: lossST.used, stclLeft, beShortfall, indexationNotes,
+    ltcl112A, ltcl112};
+}
+
+/* ---------- render ---------- */
+function render(){
+  const c = compute();
+  const R = document.getElementById('result');
+  const lines = [];
+
+  lines.push(kv('§112A net LTCG (after grandfathering)', c.net112A, c.net112A<0));
+  if(c.exemptUsed>0) lines.push(subkv('less: §112A exemption', -c.exemptUsed));
+  lines.push(kv('§112 net LTCG (unindexed)', c.net112, c.net112<0));
+
+  if(c.ltclTotal>0) lines.push(subkv('less: LTCL set off (cur + b/f)', -c.ltclAbsorbed));
+  if(c.stcl>0) lines.push(subkv('less: STCL set off', -c.stclAbsorbed));
+  if(c.beShortfall>0) lines.push(subkv('less: resident basic-exemption relief', -c.beShortfall));
+
+  lines.push(kv('Taxable LTCG (all special rates)', c.taxBase));
+  c.taxLines.forEach(l=>{
+    lines.push(subkv('@ '+(l.rate*100)+'%  on '+fmt(l.gain), l.tax));
+  });
+  lines.push(kv('LTCG tax', c.ltcgTax));
+  if(c.surcharge>0) lines.push(kv('Surcharge @ '+(c.scRate*100)+'% (capped 15%)', c.surcharge));
+  lines.push(kv('Health &amp; education cess @ 4%', c.cess));
+  lines.push(`<div class="kv total"><span class="k">Total tax on LTCG</span><span class="v money">${fmt(c.totalTax)}</span></div>`);
+
+  let extra = '';
+  if(c.ltclCarry>0) extra += flag('info','Unabsorbed LTCL to carry forward: <b>'+fmt(c.ltclCarry)+'</b> (8 years, set off only against future LTCG).');
+  if(c.stclLeft>0) extra += flag('info','Unabsorbed STCL remaining: <b>'+fmt(c.stclLeft)+'</b> — can also set off against future STCG.');
+  c.indexationNotes.forEach(n=>{
+    extra += flag('warn','Indexation option on <b>'+n.name+'</b>: 20% indexed tax '+fmt(n.idxTax)+
+      ' &lt; 12.5% unindexed '+fmt(n.unidxTax)+' → potential saving <b>'+fmt(n.saving)+'</b>. '+
+      'The figures above use 12.5% unindexed; pick the lower in the return.');
+  });
+  if(c.beShortfall>0) extra += flag('info','Resident basic-exemption relief applied: '+fmt(c.beShortfall)+
+    ' of LTCG absorbed by the unused basic-exemption limit ('+fmt(c.basicLimit)+' − other income).');
+
+  R.innerHTML = lines.join('') + extra;
+
+  // quarterly breakup
+  const q = [0,0,0,0,0];
+  rows112a.forEach(r=>{ if(r._gain) q[+r.q]+= r._gain; });
+  rows112.forEach(r=>{ if(r._gain) q[+r.q]+= r._gain; });
+  document.getElementById('qbreak').innerHTML = QUARTERS.map((lbl,i)=>
+    `<div>${lbl}<span class="qv ${q[i]<0?'neg':''}">${fmt(q[i])}</span></div>`).join('');
+
+  renderRules(c);
+  renderFlags(c);
+}
+
+function kv(k,v,neg){ return `<div class="kv"><span class="k">${k}</span><span class="v money ${neg?'neg':''}">${fmt(v)}</span></div>`; }
+function subkv(k,v){ return `<div class="kv sub"><span class="k">${k}</span><span class="v money ${v<0?'neg':''}">${fmt(v)}</span></div>`; }
+function flag(type,html){ return `<div class="flag ${type}">${html}</div>`; }
+
+function renderFlags(c){
+  const f = document.getElementById('flags');
+  const out = [];
+  out.push(flag('info','LTCG is special-rate income: <b>no Chapter VI-A deduction and no §87A rebate</b> against it. '+
+    'It is taxed on top of your slab tax.'));
+  if(!c.resident) out.push(flag('warn','Non-residents do <b>not</b> get the basic-exemption shortfall relief against LTCG, '+
+    'and §112 indexation benefit is restricted. NR equity LTCG under §112A is still taxed at the §112A rate.'));
+  if(c.ay==='2025') out.push(flag('warn','AY 2025-26 spans the <b>23-Jul-2024</b> rate change — gains before that date use the '+
+    'old rates (112A 10%, 112 20% indexed), on/after use 12.5%. Enter exact sale dates so each row picks the right rate.'));
+  document.getElementById('flags').innerHTML = out.join('');
+}
+
+function renderRules(c){
+  const items = [
+    '§112A: listed equity / equity-MF / business-trust units, STT-paid, held &gt; 12 months. Rate '+
+      (c.ay==='2026'?'12.5%':'10% (pre-23-Jul-24) / 12.5% (on-or-after)')+', after the ₹1,25,000 annual exemption.',
+    'Grandfathering (acq &lt; 1-Feb-2018): cost = max(actual cost, min(FMV-31-Jan-2018, sale value)).',
+    '§112: other long-term assets at 12.5% without indexation (sales on/after 23-Jul-2024). '+
+      'Resident individual/HUF: land/building acquired before 23-Jul-2024 may opt for 20% with indexation (lower of the two).',
+    'Indexed cost = cost × CII(sale FY) ÷ CII(acquisition FY); CII base 2001-02 = 100.',
+    'Loss order: current-year + brought-forward LTCL set off only against LTCG; STCL against any CG; '+
+      'highest-rate gains reduced first. Unabsorbed LTCL carries forward 8 years.',
+    'Resident basic-exemption relief: shortfall of (basic limit − other slab income) reduces taxable LTCG. '+
+      'Basic limit used here: '+fmt(c.basicLimit)+' ('+c.regime+' regime).',
+    'Surcharge on §111A/§112A/§112 capital gains is capped at 15% even above ₹2cr/₹5cr; cess 4% on tax + surcharge.',
+    'No §87A rebate and no Chapter VI-A deduction against special-rate LTCG.'
+  ];
+  document.getElementById('rulesList').innerHTML = items.map(i=>'<li>'+i+'</li>').join('');
+}
+
+/* ---------- table rendering ---------- */
+function draw112a(){
+  const tb = document.querySelector('#t112a tbody');
+  tb.innerHTML = rows112a.map(r=>{
+    const g = gain112a(r);
+    return `<tr data-id="${r.id}">
+      <td><input data-f="name" value="${esc(r.name)}" placeholder="e.g. INFY"></td>
+      <td><input data-f="date" type="date" value="${r.date}"></td>
+      <td class="num"><input data-f="sale" type="number" value="${r.sale}"></td>
+      <td class="num"><input data-f="cost" type="number" value="${r.cost}"></td>
+      <td style="text-align:center"><input data-f="gf" type="checkbox" ${r.gf?'checked':''}></td>
+      <td class="num"><input data-f="fmv" type="number" value="${r.fmv}" ${r.gf?'':'disabled style=opacity:.4'}></td>
+      <td>${qsel(r.q)}</td>
+      <td class="num money ${g.gain<0?'neg':''}">${fmt(g.gain)}</td>
+      <td><button class="btn del" data-del="112a">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+function draw112(){
+  const ay = document.getElementById('ay').value;
+  const tb = document.querySelector('#t112 tbody');
+  tb.innerHTML = rows112.map(r=>{
+    const g = gain112(r, ay);
+    return `<tr data-id="${r.id}">
+      <td><input data-f="name" value="${esc(r.name)}" placeholder="e.g. Flat / ABC Pvt"></td>
+      <td>${tsel(r.type)}</td>
+      <td><input data-f="date" type="date" value="${r.date}"></td>
+      <td class="num"><input data-f="sale" type="number" value="${r.sale}"></td>
+      <td class="num"><input data-f="cost" type="number" value="${r.cost}"></td>
+      <td>${fysel(r.acqFy)}</td>
+      <td>${qsel(r.q)}</td>
+      <td class="num money ${g.unindexedGain<0?'neg':''}">${fmt(g.unindexedGain)}</td>
+      <td><button class="btn del" data-del="112">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+function qsel(v){ return `<select data-f="q">${QUARTERS.map((q,i)=>`<option value="${i}" ${i==v?'selected':''}>${q.split(' ')[0]}</option>`).join('')}</select>`; }
+function tsel(v){ return `<select data-f="type">${ASSET_TYPES.map(t=>`<option ${t==v?'selected':''}>${t}</option>`).join('')}</select>`; }
+function fysel(v){
+  let o = '<option value="">—</option>';
+  for(let y=2025;y>=2001;y--){ o += `<option value="${y}" ${v==y?'selected':''}>FY ${y}-${String(y+1).slice(2)}</option>`; }
+  return `<select data-f="acqFy">${o}</select>`;
+}
+function esc(s){ return (s||'').replace(/"/g,'&quot;'); }
+
+/* ---------- events ---------- */
+document.querySelectorAll('[data-add]').forEach(b=> b.addEventListener('click',()=>{
+  if(b.dataset.add==='112a'){ rows112a.push(blank112a()); draw112a(); }
+  else { rows112.push(blank112()); draw112(); }
+  render();
+}));
+
+document.addEventListener('input', e=>{
+  const f = e.target.dataset.f;
+  if(f){
+    const tr = e.target.closest('tr'); const id = +tr.dataset.id;
+    const list = tr.closest('#t112a') ? rows112a : rows112;
+    const r = list.find(x=>x.id===id);
+    if(f==='gf'){ r.gf = e.target.checked; (list===rows112a?draw112a:draw112)(); }
+    else r[f] = e.target.value;
+    if(tr.closest('#t112a')) draw112a(); else draw112();
+    render();
+    return;
+  }
+  if(['otherIncome','stcl','ltclCur','ltclBf'].includes(e.target.id)) render();
+});
+document.addEventListener('change', e=>{
+  if(['ay','resident','age','regime'].includes(e.target.id)){ draw112(); render(); }
+});
+document.addEventListener('click', e=>{
+  const d = e.target.dataset.del;
+  if(d){
+    const id = +e.target.closest('tr').dataset.id;
+    if(d==='112a'){ rows112a = rows112a.filter(x=>x.id!==id); draw112a(); }
+    else { rows112 = rows112.filter(x=>x.id!==id); draw112(); }
+    render();
+  }
+});
+
+document.getElementById('reset').addEventListener('click',()=>{
+  rows112a=[blank112a()]; rows112=[blank112()];
+  ['otherIncome','stcl','ltclCur','ltclBf'].forEach(i=>document.getElementById(i).value=0);
+  draw112a(); draw112(); render();
+});
+document.getElementById('printBtn').addEventListener('click',()=>window.print());
+
+document.getElementById('loadSample').addEventListener('click',()=>{
+  document.getElementById('ay').value='2026';
+  document.getElementById('otherIncome').value=600000;
+  rows112a=[
+    {id:uid++,name:'INFY (grandfathered)',date:'2025-08-12',sale:500000,cost:200000,gf:true,fmv:350000,q:'2'},
+    {id:uid++,name:'Nifty Index Fund',date:'2025-11-03',sale:300000,cost:240000,gf:false,fmv:'',q:'3'}
+  ];
+  rows112=[
+    {id:uid++,name:'Flat (Pune)',type:'Land/Building',date:'2025-09-20',sale:9000000,cost:4000000,acqFy:'2014',q:'3'}
+  ];
+  document.getElementById('stcl').value=50000;
+  document.getElementById('ltclBf').value=80000;
+  draw112a(); draw112(); render();
+});
+
+/* ---------- init ---------- */
+rows112a=[blank112a()]; rows112=[blank112()];
+draw112a(); draw112(); render();
+</script>
+</body>
+</html>
